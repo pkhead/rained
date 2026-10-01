@@ -78,6 +78,7 @@ partial class TileEditor : IEditorMode
         window.CellChangeRecorder.TryPushChange();
         editModes[currentMode].Unfocus();
         chainHolderMode = false;
+        EditorWindow.DisableUndoRedo = false;
     }
 
     public void DrawViewport(RlManaged.RenderTexture2D mainFrame, RlManaged.RenderTexture2D[] layerFrames)
@@ -86,6 +87,7 @@ partial class TileEditor : IEditorMode
         wasToolActive = isToolActive;
         var wasInChainholderMode = chainHolderMode;
         isToolActive = false;
+        EditorWindow.DisableUndoRedo = false;
 
         var level = RainEd.Instance.Level;
         var levelRender = window.Renderer;
@@ -268,6 +270,7 @@ partial class TileEditor : IEditorMode
                     genericModeLmbDown = false;
                     genericModeRmbDown = false;
                     editModes[currentMode].ResetInput();
+                    EditorWindow.DisableUndoRedo = true;
                 }
                 else
                 {

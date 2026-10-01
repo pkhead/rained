@@ -97,6 +97,8 @@ static class EditorWindow
     private static LevelResizeWindow? levelResizeWin = null;
     public static LevelResizeWindow? LevelResizeWindow { get => levelResizeWin; }
 
+    public static bool DisableUndoRedo = false;
+
     public static void ShowNotification(string msg)
     {
         if (notification == "" || notificationTime != 3f)
@@ -581,12 +583,14 @@ static class EditorWindow
 
         if (KeyShortcuts.Activated(KeyShortcut.Undo) && fileActive)
         {
-            RainEd.Instance.CurrentTab?.ChangeHistory.Undo();
+            if (!DisableUndoRedo)
+                RainEd.Instance.CurrentTab?.ChangeHistory.Undo();
         }
 
         if (KeyShortcuts.Activated(KeyShortcut.Redo) && fileActive)
         {
-            RainEd.Instance.CurrentTab?.ChangeHistory.Redo();
+            if (!DisableUndoRedo)
+                RainEd.Instance.CurrentTab?.ChangeHistory.Redo();
         }
 
         if (KeyShortcuts.Activated(KeyShortcut.Render) && fileActive)
