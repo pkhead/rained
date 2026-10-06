@@ -157,21 +157,38 @@ organization and selective sandboxing.
 There shall be a folder named "plugins", with that folder containing plugins.
 Riveting, I know. A "plugin" is a folder of this structure:
 
-id/
-  init.lua
-  [more lua files]
-  config.json
+```
+<plugin id>/
+  plugin.json
+  init.lua (optional)
+  <more lua files>
+```
 
-config.json:
+The plugin id should be of the format author.id
+
+plugin.json:
+```json
 {
   "name": "Plugin Name",
   "author": "pkhead",
   // or "authors": ["pkhead"] if multiple
-  "autorun": false, // if true, init.lua will be automatically ran on load
+  
+  // if true, init.lua will be automatically ran on load.
+  // autorun plugins are treated differently than non-autorun plugins
+  "autorun": false,
+  
+  // no effect if this is not an autorun plugin
+  "elevated": false,
+  
+  // list of plugin IDs. used to enforce execution order of autoruns and also
+  // for informational purposes (e.g. listing dependencies/dependents in the
+  // plugin manager)
+  "dependencies": string[]
 }
+```
 
 A plugin may also be a .zip file mirroring the folder structure. ZIP plugins
-will be handled transparently by filesystem operations.
+will be handled transparently by the app:// filesystem protocol.
 
 ## Sandboxing
 
@@ -179,62 +196,106 @@ everything runs in a sandboxed environment. there are several restrictions:
 
 - os, io, and debug functionality is limited. package.loadlib is disabled, and
   no DLL/SOs can be loaded through require.
-- everything operates within a "virtual" filesystem:
-    /config   (for rained/config/plugin-data)
-    /plugins  (for rained/plugins. read-only.)
-    /projects (for LevelEditorProjects. read-only.)
-    (root is unwriteable)
+    - os.tmpname and io.tmpfile are rerouted
+- you can only access the filesystem via the "app" protocol:
+    app://config
+		for rained/config/plugin-data/<plugin-id>.
+    app://plugins
+		for rained/plugins + assets/plugins. read-only.
+		can only read the contents of non-autorun plugins.
+    app://projects
+		for LevelEditorProjects. read-only.
+    app://data
+		everything* in the drizzle Data folder. read-only, except for the
+		Levels folder.
+	app://tmp
+		this maps to a directory created in the system temp folder. freely
+		accessible. this is where files created through os.tmpname and
+		io.tmpfile are stored.
+- require/package will be patched to use the app protocol
+- rained.level.save will unconditionally open a prompt asking if the user is
+  OK with the plugin saving the level.
+ 
+*Effects/, Graphics/, Levels/, Materials/, Props/, editorConfig.txt,
+ effectsInit.txt
 
-to run a piece of code in an unsandboxed environment, use the `edostring` or
-`edofile` functions. (e stands for elevated.) they will run the given code
-in a completely separate unsandboxed Lua environment. the first argument is the
-given file/string, and the following arguments are parameters passed to the
-execution context. there will be an API for a Channel Object provided that
-allows communication between regular and elevated code. Also elevated code
-cannot access the rained API because i'm lazy. it's a different lua state, so
-storing function references would be difficult.
+Each autorun plugin will have a separate _ENV/_G table, thus rendering each
+plugin isolated from each other (also make sure to copy the built-in lua
+modules).
 
-whenever elevated excecution is requested, a prompt will show up to the user
-asking for an OK. the prompt will show the stack trace. maybe also show the
-executed string/file. this should also work in headless mode. it will pause the
-program until the user gives input through stdin.
+For each plugin environment, there will be a global named "_PLUGINKEY". This
+is a userdata which is used to obtain the ID of the plugin. Really only used for
+filesystem access control. Technically the user *can* modify it but only to
+illegal values...
 
-How will the user be able to allow one specific plugin to run elevated code
-without prompting? well. I suppose. It will look at the first Lua source file
-in the stack trace. if that Lua file belongs to a plugin in the whitelist then
-it will unconditionally agree.
+- plugin.shared: table
+    This is a table shared between all plugins (elevated and non-elevated
+	plugins will still be segregated)
+- plugin.getkey(): userdata
+	Returns _ENV._PLUGINKEY
+- plugin.keyid(key): string
+    Returns the ID of the plugin key. Nil if the key is an invalid value.
+- plugin.getid(): string
+    Same as plugin.keyid(plugin.getid())
+- plugin.getsrc(f): string
+	Get the ID of the plugin that defined function f.
+	(from reading the _ENV upvalue of the function and obtaining its _PLUGINKEY)
+	Raises error if f is not a function. Returns nil on illegal or non-existent
+	plugin keys.
+- plugin.request(reqtype, ..., callback)
 
-```
-local str = [[
-  local ch = ...
+plugin.getkey, plugin.keyid, and plugin.getsrc can be used to create a system
+to securely identify plugins through the shared namespace.
 
-  ch.message = function(...)
-    print("received message:", ...)
-  end
+## Elevated plugins
 
-  ch:send("Hello, world!")
-]]
+elevated plugins run in a separate Lua state. there is no sandboxing. the
+entirety of the app:// protocol is accessible and writeable to the extent
+permitted by the OS.
 
-local ch = newchannel()
-local req = edostring(str, ch)
-req.done = function(s)
-  if s then
-    print("Agreed")
+the user must manually enable them in the plugin manager, in which a warning
+will be shown upon doing so.
 
-    ch.message = function(...)
-      print("received message! pong it back!")
-      ch:send(...)
-    end
-  else
-    print("Disagreed")
-  end
-end
-```
+## Request system
+
+plugin.request is used to request execution from the user of certain
+higher-level actions. listed here are the request types:
+
+"io.open" (filename, [mode]):
+	-- validate mode and display the filename and if read/write to the user
+	callback(unsandboxed_io.open(filename, mode))
+"os.mkdir"/list/listfiles/listdirs (...):
+	-- validate arguments and display paths and purpose/action to the user
+	callback(unsandboxed_os[<func>](...))
+"allowdir" (dirpath, "r"/"w")
+	requests recursive unrestricted read/write access to a filesystem directory.
+	this allowance persists across sessions. the user can manage which
+	directories the plugin is allowed to control via the plugin manager.
+
+these also work for elevated plugins but it won't show a prompt.
+
+## Built-in plugins 
 
 also in the assets folder is the "plugins" folder. it contains the built-in
 rained plugins:
   rainedx.pattern_box
   rainedx.stringify
-  rainedx.autotiles
-  rainedx.detach_fix
-  rainedx.rendercopy
+  rainedx.autotiles   <autorun>
+  rainedx.detach_fix  <autorun>
+  rainedx.rendercopy  <autorun,elevated>
+ 
+any elevated plugins located here will be automatically enabled and will not
+shown any warning prompts.
+
+## Remaining considerations
+
+Should i add a friend group system, where _ENV/_G will be shared with every
+plugin in the same group?
+
+should the "allowdir" request instead be replaced with "mount", where it will
+mount a directory to the plugin-isolated app://mnt directory?
+
+Better names?
+  + plugin -> package
+  L__ autorun -> plugin
+  L__ non-autorun-> dependency
