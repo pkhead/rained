@@ -368,14 +368,26 @@ class TileEditMode : TileEditorMode, ITileSelectionState
         // A/D to change selected group
         if (KeyShortcuts.Activated(KeyShortcut.NavLeft))
         {
-            selectedTileGroup = Util.Mod(selectedTileGroup - 1, tileDb.Categories.Count);
-            selectedTile = tileDb.Categories[selectedTileGroup].Tiles[0];
+            List<Tile> tiles;
+            do
+            {
+                selectedTileGroup = Util.Mod(selectedTileGroup - 1, tileDb.Categories.Count);
+                tiles = tileDb.Categories[selectedTileGroup].Tiles;
+            }
+            while (tiles.Count == 0);
+            selectedTile = tiles[0];
         }
 
         if (KeyShortcuts.Activated(KeyShortcut.NavRight))
         {
-            selectedTileGroup = Util.Mod(selectedTileGroup + 1, tileDb.Categories.Count);
-            selectedTile = tileDb.Categories[selectedTileGroup].Tiles[0];
+            List<Tile> tiles;
+            do
+            {
+                selectedTileGroup = Util.Mod(selectedTileGroup + 1, tileDb.Categories.Count);
+                tiles = tileDb.Categories[selectedTileGroup].Tiles;
+            }
+            while (tiles.Count == 0);
+            selectedTile = tiles[0];
         }
 
         // W/S to change selected tile in group
