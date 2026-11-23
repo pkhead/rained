@@ -51,8 +51,10 @@ class MaterialCatalogWidget(MaterialEditMode editor) : TileEditorCatalog
         {
             var group = matDb.Categories[i];
             
+            ImGui.PushID(i);
             if (ImGui.Selectable(group.Name, editor.SelectedGroup == i) || matSearchResults.Count == 1)
                 editor.SelectedGroup = i;
+            ImGui.PopID();
         }
     }
 
@@ -71,6 +73,7 @@ class MaterialCatalogWidget(MaterialEditMode editor) : TileEditorCatalog
             if (!mat.Name.Contains(SearchQuery, StringComparison.CurrentCultureIgnoreCase))
                 continue;
             
+            ImGui.PushID(i);
             if (ColoredSelectable(mat.Name, mat.Color, mat.ID == editor.SelectedMaterial))
             {
                 editor.SelectedMaterial = mat.ID;
@@ -81,6 +84,8 @@ class MaterialCatalogWidget(MaterialEditMode editor) : TileEditorCatalog
             {
                 matPreview.RenderPreviewTooltip(mat.Name);
             }
+
+            ImGui.PopID();
         }
     }
 }

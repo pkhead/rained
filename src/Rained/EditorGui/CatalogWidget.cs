@@ -279,6 +279,7 @@ class GenericDualCatalogWidget : CatalogWidgetExt
         {
             var (name, color) = GetGroupInfo(group);
             bool isSelected = selectedGroup!.Equals(group);
+            ImGui.PushID(group);
 
             bool pressed = ShowGroupColors ? ColoredSelectable(name, color, isSelected) : ImGui.Selectable(name, isSelected);
             if (pressed || displayedGroups.Count == 1)
@@ -289,6 +290,8 @@ class GenericDualCatalogWidget : CatalogWidgetExt
                     selectedItem = GetItemsInGroup(selectedGroup).First();
                 }
             }
+
+            ImGui.PopID();
         }
     }
 
@@ -303,6 +306,7 @@ class GenericDualCatalogWidget : CatalogWidgetExt
             if (!PassesSearchQuery(name))
                 continue;
             
+            ImGui.PushID(item);
             bool isSelected = item!.Equals(selectedItem);
             bool pressed;
 
@@ -321,6 +325,7 @@ class GenericDualCatalogWidget : CatalogWidgetExt
             }
 
             ItemPostRender?.Invoke(item, isSelected, pressed);
+            ImGui.PopID();
         }
     }
 }

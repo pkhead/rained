@@ -60,11 +60,13 @@ class TileCatalogWidget(ITileSelectionState selectionState) : TileEditorCatalog
             var group = tileDb.Categories[i];
             if (group.Tiles.Count == 0) continue;
 
+            ImGui.PushID(i);
             if (ColoredSelectable(group.Name, group.Color, state.SelectedTileGroup == i) || tileSearchResults.Count == 1)
             {
                 state.SelectedTileGroup = i;
                 EulaUpdate.TileEditorGroupChange();
             }
+            ImGui.PopID();
         }
     }
 
@@ -83,6 +85,8 @@ class TileCatalogWidget(ITileSelectionState selectionState) : TileEditorCatalog
                 continue;
                 
             if (!EulaUpdate.TileEditorItemRenderHook()) continue;
+
+            ImGui.PushID(i);
             
             if (ImGui.Selectable(tile.Name, tile == state.SelectedTile))
             {
@@ -117,6 +121,8 @@ class TileCatalogWidget(ITileSelectionState selectionState) : TileEditorCatalog
 
                 if (invertContrast) ImGui.PopStyleColor();
             }
+
+            ImGui.PopID();
         }
     }
 }
