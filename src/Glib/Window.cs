@@ -1,4 +1,4 @@
-﻿﻿namespace Glib;
+﻿namespace Glib;
 
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -46,12 +46,28 @@ public enum WindowTheme
 
 public class Window : IDisposable
 {
+    private enum GlfwPlatform {
+        Any     = 0x00060000,
+        Win32   = 0x00060001,
+        Cocoa   = 0x00060002,
+        Wayland = 0x00060003,
+        X11     = 0x00060004,
+        Null    = 0x00060005
+    };
+
+    private enum PixelCoordinateSystem {
+        Physical,
+        Logical // Logical = Physical * DisplayScaleRatio
+    };
+
     private bool _disposed = false;
     private readonly IWindow window;
     private IInputContext inputContext = null!;
 
     public IWindow SilkWindow => window;
     public IInputContext SilkInputContext => inputContext;
+
+    private PixelCoordinateSystem mouseCoordSystem;
 
     private double deltaTime = 0.0;
     public double DeltaTime => deltaTime;
@@ -68,21 +84,12 @@ public class Window : IDisposable
     public string Title { get => window.Title; set => window.Title = value; }
     public WindowState WindowState { get => window.WindowState; set => window.WindowState = value; }
     public bool IsEventDriven { get => window.IsEventDriven; set => window.IsEventDriven = value; }
-
-    private enum GlfwPlatform {
-        Any     = 0x00060000,
-        Win32   = 0x00060001,
-        Cocoa   = 0x00060002,
-        Wayland = 0x00060003,
-        X11     = 0x00060004,
-        Null    = 0x00060005
-    };
     
     private static readonly unsafe delegate*<GlfwPlatform> GlfwGetPlatform;
     private static readonly unsafe delegate*<WindowHandle*, float*, float*, void> GlfwGetWindowContentScale;
     private static readonly unsafe delegate*<WindowHandle*, nint, void> GlfwSetWindowContentScaleCallback;
 
-    private static GlfwPlatform Platform;
+    private static GlfwPlatform? Platform;
 
     unsafe static Window()
     {
@@ -285,8 +292,14 @@ public class Window : IDisposable
                 var ptr = Marshal.GetFunctionPointerForDelegate(_glfwContentScaleChangedCallback);
                 GlfwSetWindowContentScaleCallback(glfwWindow, ptr);
             }
-            
-            Platform = GlfwGetPlatform();
+
+            Platform ??= GlfwGetPlatform();
+        }
+
+        if (Platform is GlfwPlatform.Cocoa or GlfwPlatform.Wayland) {
+            mouseCoordSystem = PixelCoordinateSystem.Physical;
+        } else {
+            mouseCoordSystem = PixelCoordinateSystem.Logical;
         }
         
         PlatformSpecific.TryWindowTheme(window, out WindowTheme theme);
@@ -343,11 +356,10 @@ public class Window : IDisposable
 
     private void OnMouseMove(IMouse mouse, Vector2 position)
     {
-        // idk what this is about (Fix for Hi-DPI)
-        if (Platform is GlfwPlatform.Cocoa or GlfwPlatform.Wayland)
-        {
+        // these platforms give the mouse position in physical pixels instead of
+        // logical pixels
+        if (mouseCoordSystem == PixelCoordinateSystem.Physical)
             position *= ContentScale;
-        }
         
         _mousePos = position;
         MouseMove?.Invoke(position.X, position.Y);
