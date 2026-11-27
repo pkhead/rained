@@ -104,7 +104,8 @@ Don't hestiate to report any bugs, complaints, and suggestions by creating an is
 
 If you send a crash report, please send me the contents of logs/latest.log.txt before relaunching the program.
 
-Pull requests are welcome.
+Pull requests are welcome. However, I do not accept contributions that were made in collaboration with generative
+AI/LLMs/whatever. Any PRs with evidence of AI collaboration will be rejected or ignored.
 
 Documentation about the development setup is found [here](https://pkhead.github.io/rained/en/developing.html).
 
