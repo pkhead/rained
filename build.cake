@@ -150,7 +150,7 @@ Task("DotNetPublish")
     CleanDirectory(buildDir);
 
     DotNetMSBuildSettings buildSettings = new DotNetMSBuildSettings();
-
+    buildSettings.Properties.Add("IsPublishing", ["true"]);
     buildSettings.Properties.Add("ProgramFilesPath", [programFilesPath ?? "[asm]"]);
     buildSettings.Properties.Add("UserFilesPath", [userFilesPath ?? "[asm]"]);
 

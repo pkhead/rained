@@ -77,7 +77,7 @@
     single-file publish anyway so it's safe to just assume that.
   -->
   <Choose>
-    <When Condition="$(_IsPublishing)==''">
+    <When Condition="$(IsPublishing)==''">
       <ItemGroup>
           <Content Include="../ImGui.NET/deps/cimgui/win-x64/*" TargetPath="runtimes/win-x64/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
           <Content Include="../ImGui.NET/deps/cimgui/win-x86/*" TargetPath="runtimes/win-x86/native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
